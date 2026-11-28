@@ -33,7 +33,7 @@ Sources: **P** = owner's pasted business info, **W** = primeonenyc.com, **R** = 
 
 | Section | Was | Now | Budget | Src | Check |
 | --- | --- | --- | --- | --- | --- |
-| Hero card `hero.nextRace` | Next Race / Sāo Paulo gp / mclaren f1 since 2019 | Next deadline / Tax Day apr 15 / 69-03 woodside ave, queens | fits 99 px card (measured) | R | |
+| Hero card `hero.tour` | Next Race / Sāo Paulo gp / mclaren f1 since 2019 | Site tour / Start tour / 69-03 woodside ave, queens | fits 99 px card (measured) | R | |
 | Impact `impact` | Redefining limits… legacy in Formula 1 | Protecting drivers, filing for families… Building trust on Woodside Ave… | 152→158 ch | D | |
 | Track quote 1 | “It doesn’t matter where you start…” (Lando) | “Bring me the paperwork that worries you. Making it simple is my job.” | 75→71 ch | D | ✔ Delowar's words? |
 | Track quote 2 | “Since I was 7 years old…” (Lando) | “For nearly two decades I’ve sat across this desk…” | 120→126 ch | W | ✔ “two decades” |

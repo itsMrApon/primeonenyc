@@ -1,8 +1,21 @@
 <script setup lang="ts">
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useStsWizard } from "@sts-ai/sdk/vue";
 
 const content = useHomeContent();
+
+/** Hero card: top half starts the sts-ai voice tour, the PO badge opens the assistant. */
+const assistant = useAssistant();
+const tour = useStsWizard();
+function toggleTour() {
+  if (!tour.ready.value) return;
+  if (tour.playing.value) tour.stop();
+  else tour.start();
+}
+function onTourEsc(e: KeyboardEvent) {
+  if (e.key === "Escape" && tour.playing.value) tour.stop();
+}
 
 /**
  * Signature (SVG wipe) is scrubbed by scroll like the reference: trigger is the
@@ -17,6 +30,7 @@ const signatureScroll = ref(0);
 const triggers: ScrollTrigger[] = [];
 
 onMounted(() => {
+  window.addEventListener("keydown", onTourEsc);
   gsap.registerPlugin(ScrollTrigger);
   const state = { p: 0 };
   const tween = gsap.to(state, {
@@ -50,7 +64,10 @@ onMounted(() => {
   if (reveal.scrollTrigger) triggers.push(reveal.scrollTrigger);
 });
 
-onBeforeUnmount(() => triggers.forEach((t) => t.kill()));
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onTourEsc);
+  triggers.forEach((t) => t.kill());
+});
 </script>
 
 <template>
@@ -81,7 +98,7 @@ onBeforeUnmount(() => triggers.forEach((t) => t.kill()));
             />
           </div>
 
-          <a class="home-hero-next-race-w" :href="content.hero.nextRace.href">
+          <div class="home-hero-next-race-w">
             <!-- Exact path from landonorris.com next-race outline -->
             <svg
               class="home-hero-next-race-outline"
@@ -97,30 +114,68 @@ onBeforeUnmount(() => triggers.forEach((t) => t.kill()));
               />
             </svg>
 
-            <span class="nr-text nr-label">{{ content.hero.nextRace.label }}</span>
+            <!-- Top half: website tour ad (sts-ai voice tour; silent until a tour is published). -->
+            <button
+              type="button"
+              class="nr-tour"
+              :class="{ 'is-inert': !tour.ready.value, 'is-playing': tour.playing.value }"
+              :aria-label="tour.playing.value ? 'Stop the website tour' : 'Start the website tour'"
+              @click="toggleTour"
+            >
+              <span class="nr-text nr-label">{{ content.hero.tour.label }}</span>
 
-            <span class="nr-circuit">
-              <RiveCanvas
-                file="circuits"
-                artboard="circuits"
-                state-machine="circuits"
-                :inputs="{ [content.hero.nextRace.track]: true }"
-              />
-            </span>
+              <!-- Mini browser: a cursor hops between sections while each lights up in turn. -->
+              <svg class="nr-browser" viewBox="0 0 88 75" fill="none" aria-hidden="true">
+                <rect class="nr-hl nr-hl--a" x="8" y="18" width="72" height="18" rx="3" />
+                <rect class="nr-hl nr-hl--b" x="8" y="41" width="33" height="14" rx="3" />
+                <rect class="nr-hl nr-hl--c" x="47" y="41" width="33" height="14" rx="3" />
+                <g stroke="currentColor" stroke-width="1.2">
+                  <rect x="1" y="1" width="86" height="73" rx="5" />
+                  <path d="M1 12h86" />
+                  <rect x="26" y="4" width="36" height="5" rx="2.5" />
+                  <rect x="8" y="18" width="72" height="18" rx="3" />
+                  <rect x="8" y="41" width="33" height="14" rx="3" />
+                  <rect x="47" y="41" width="33" height="14" rx="3" />
+                </g>
+                <g fill="currentColor">
+                  <circle cx="7" cy="6.5" r="1.5" />
+                  <circle cx="12" cy="6.5" r="1.5" />
+                  <circle cx="17" cy="6.5" r="1.5" />
+                  <rect x="8" y="60" width="50" height="3" rx="1.5" opacity="0.35" />
+                  <rect x="8" y="66" width="34" height="3" rx="1.5" opacity="0.35" />
+                </g>
+                <g class="nr-cursor">
+                  <path d="M0 0v11l3-2.6 2.2 4.8 2-.9-2.2-4.7H9.2Z" fill="#282c20" stroke="#fff" stroke-width="0.8" stroke-linejoin="round" />
+                </g>
+              </svg>
 
-            <span class="nr-name">
-              <span class="nr-text">{{ content.hero.nextRace.name }}</span>
-              <span class="nr-text">{{ content.hero.nextRace.suffix }}</span>
-            </span>
+              <span class="nr-cta">
+                <svg viewBox="0 0 10 10" aria-hidden="true">
+                  <path v-if="tour.playing.value" d="M2 2h6v6H2Z" fill="currentColor" />
+                  <path v-else d="M2.5 1.5v7l6-3.5Z" fill="currentColor" />
+                </svg>
+                <span class="nr-text">{{ tour.playing.value ? "Stop tour" : content.hero.tour.cta }}</span>
+              </span>
+            </button>
 
             <span class="nr-line" />
 
-            <span class="nr-helmet">
-              <PoReef state-machine="helmet-reef_play" />
-            </span>
-
-            <span class="nr-text nr-sub" v-html="content.hero.nextRace.sub" />
-          </a>
+            <!-- Bottom half: PO badge opens the chat + voice assistant (silent while unavailable). -->
+            <button
+              type="button"
+              class="nr-badge"
+              :class="{ 'is-inert': !assistant.available.value }"
+              :aria-expanded="assistant.available.value ? assistant.open.value : undefined"
+              :aria-controls="assistant.available.value ? 'po-assistant' : undefined"
+              :aria-label="assistant.available.value ? 'Chat or talk with Prime One' : 'Prime One'"
+              @click="assistant.toggle"
+            >
+              <span class="nr-helmet">
+                <PoReef state-machine="helmet-reef_play" />
+              </span>
+              <span class="nr-text nr-sub" v-html="content.hero.tour.sub" />
+            </button>
+          </div>
         </div>
       </section>
     </div>
@@ -280,27 +335,120 @@ onBeforeUnmount(() => triggers.forEach((t) => t.kill()));
   left: 0;
 }
 
-.nr-circuit {
+/* Both halves are plain buttons laid over the outline. */
+.nr-tour,
+.nr-badge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nr-tour {
+  top: 0;
+  height: calc(var(--u) * 8.1);
+}
+
+.nr-badge {
+  top: calc(var(--u) * 8.5);
+  bottom: 0;
+}
+
+.nr-tour.is-inert,
+.nr-badge.is-inert {
+  cursor: default;
+}
+
+.nr-tour:focus-visible,
+.nr-badge:focus-visible {
+  outline: 2px solid #282c20;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Mini browser where the circuit used to be. */
+.nr-browser {
   position: absolute;
   top: calc(var(--u) * 1.78);
   left: calc(var(--u) * 0.97);
   width: calc(var(--u) * 5.5);
   height: calc(var(--u) * 4.7);
+  overflow: visible;
 }
 
-.nr-name {
+.nr-hl {
+  fill: #d2ff00;
+  opacity: 0;
+  animation: nr-hl 7.5s infinite;
+}
+
+.nr-hl--b {
+  animation-delay: 2.5s;
+}
+
+.nr-hl--c {
+  animation-delay: 5s;
+}
+
+@keyframes nr-hl {
+  0%, 4% { opacity: 0; }
+  10%, 30% { opacity: 1; }
+  36%, 100% { opacity: 0; }
+}
+
+/* Cursor tip lands inside section A, then B, then C (in viewBox units). */
+.nr-cursor {
+  animation: nr-cursor 7.5s cubic-bezier(0.65, 0.05, 0, 1) infinite;
+}
+
+@keyframes nr-cursor {
+  0%, 30% { transform: translate(58px, 24px); }
+  36%, 63% { transform: translate(26px, 46px); }
+  69%, 96% { transform: translate(66px, 46px); }
+  100% { transform: translate(58px, 24px); }
+}
+
+/* Lime pill like the nav Call us button. */
+.nr-cta {
   position: absolute;
-  top: calc(var(--u) * 7.1);
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: calc(var(--u) * 0.31);
+  top: calc(var(--u) * 6.75);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.3);
+  height: calc(var(--u) * 1.25);
+  padding: 0 calc(var(--u) * 0.55) 0 calc(var(--u) * 0.45);
+  border-radius: 999px;
+  background: #d2ff00;
+  color: #282c20;
+  translate: -50% 0;
+  transition: scale 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nr-cta svg {
+  width: calc(var(--u) * 0.55);
+  height: calc(var(--u) * 0.55);
+}
+
+.nr-tour:not(.is-inert):hover .nr-cta {
+  box-shadow: 0 0 calc(var(--u) * 0.6) rgb(210 255 0 / 0.8);
+}
+
+.nr-tour:not(.is-inert):active .nr-cta {
+  scale: 0.95;
 }
 
 .nr-line {
   position: absolute;
-  top: calc(var(--u) * 8.2);
+  top: calc(var(--u) * 8.3);
   left: calc(var(--u) * 0.74);
   width: calc(var(--u) * 5.95);
   height: calc(var(--u) * 0.0625);
@@ -309,7 +457,7 @@ onBeforeUnmount(() => triggers.forEach((t) => t.kill()));
 
 .nr-helmet {
   position: absolute;
-  top: calc(var(--u) * 9.18);
+  top: calc(var(--u) * 0.68);
   left: calc(var(--u) * 0.69);
   width: calc(var(--u) * 6.06);
   height: calc(var(--u) * 3.19);
@@ -317,10 +465,25 @@ onBeforeUnmount(() => triggers.forEach((t) => t.kill()));
 
 .nr-sub {
   position: absolute;
-  top: calc(var(--u) * 12.99);
+  top: calc(var(--u) * 4.49);
   left: 0;
   right: 0;
   text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nr-hl,
+  .nr-cursor {
+    animation: none;
+  }
+
+  .nr-hl--a {
+    opacity: 1;
+  }
+
+  .nr-cursor {
+    transform: translate(58px, 24px);
+  }
 }
 
 @media (max-width: 767px) {

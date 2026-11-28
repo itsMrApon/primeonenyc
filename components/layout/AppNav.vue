@@ -32,13 +32,8 @@ watch(open, (v) => {
   }
 });
 
-/** PO monogram → assistant pop-up; the menu and the assistant never show together. */
-const aiOpen = ref(false);
-const aiMounted = ref(false);
-function toggleAi() {
-  aiMounted.value = true;
-  aiOpen.value = !aiOpen.value;
-}
+/** PO monogram → assistant pop-up (state shared with the hero PO badge); the menu and the assistant never show together. */
+const { open: aiOpen, mounted: aiMounted, available: aiAvailable, toggle: toggleAi } = useAssistant();
 watch(open, (v) => {
   if (v) aiOpen.value = false;
 });
@@ -58,14 +53,14 @@ const hamInputs = computed(() =>
       </a>
 
       <!-- PO monogram (same paths as /images/misc/ln-logo.svg, cropped); colour follows the nav theme. -->
-      <!-- The monogram opens the chat + voice assistant. -->
+      <!-- The monogram opens the chat + voice assistant (a no-op while sts-ai is unavailable). -->
       <button
         type="button"
         class="nav-middle"
-        :class="{ 'is-hidden': !logoShown && !aiOpen, 'is-light': theme === 'light', 'is-menu-open': open }"
-        :aria-expanded="aiOpen"
-        aria-controls="po-assistant"
-        :aria-label="aiOpen ? 'Close assistant' : 'Chat or talk with Prime One'"
+        :class="{ 'is-hidden': !logoShown && !aiOpen, 'is-light': theme === 'light', 'is-menu-open': open, 'is-inert': !aiAvailable }"
+        :aria-expanded="aiAvailable ? aiOpen : undefined"
+        :aria-controls="aiAvailable ? 'po-assistant' : undefined"
+        :aria-label="!aiAvailable ? 'Prime One' : aiOpen ? 'Close assistant' : 'Chat or talk with Prime One'"
         @click="toggleAi"
       >
         <svg class="nav-po" viewBox="41 106 430 300" aria-hidden="true">
@@ -187,6 +182,10 @@ const hamInputs = computed(() =>
   cursor: pointer;
   color: #282c20;
   transition: color 0.75s cubic-bezier(0.65, 0.05, 0, 1);
+}
+
+.nav-middle.is-inert {
+  cursor: default;
 }
 
 .nav-middle:focus-visible {

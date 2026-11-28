@@ -29,12 +29,9 @@
   "hero": {
     "eyebrow": "Insurance, TLC, DMV & Tax in Woodside",
     "title": "Delowar Hossain",
-    "nextRace": {
-      "label": "Next deadline",
-      "name": "Tax Day",
-      "suffix": "apr 15",
-      "href": "/calendar",
-      "track": "sao-paulo",
+    "tour": {
+      "label": "Site tour",
+      "cta": "Start tour",
       "sub": "69-03 woodside<br />ave, queens"
     },
     "signatureSrc": "/images/misc/signature-lime.svg",
