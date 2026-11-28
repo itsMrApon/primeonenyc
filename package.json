@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@rive-app/canvas": "2.26.6",
+    "@sts-ai/sdk": "^1.0.2",
     "gsap": "^3.13.0",
     "lenis": "^1.1.18",
     "three": "^0.170.0",

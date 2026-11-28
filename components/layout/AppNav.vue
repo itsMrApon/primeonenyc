@@ -32,6 +32,17 @@ watch(open, (v) => {
   }
 });
 
+/** PO monogram → assistant pop-up; the menu and the assistant never show together. */
+const aiOpen = ref(false);
+const aiMounted = ref(false);
+function toggleAi() {
+  aiMounted.value = true;
+  aiOpen.value = !aiOpen.value;
+}
+watch(open, (v) => {
+  if (v) aiOpen.value = false;
+});
+
 const hamInputs = computed(() =>
   open.value
     ? { hover: hover.value, close: true, "color-transparent": true, "color-white": false }
@@ -47,14 +58,23 @@ const hamInputs = computed(() =>
       </a>
 
       <!-- PO monogram (same paths as /images/misc/ln-logo.svg, cropped); colour follows the nav theme. -->
-      <a class="nav-middle" :class="{ 'is-hidden': !logoShown, 'is-light': theme === 'light', 'is-menu-open': open }" href="/" aria-label="Home">
+      <!-- The monogram opens the chat + voice assistant. -->
+      <button
+        type="button"
+        class="nav-middle"
+        :class="{ 'is-hidden': !logoShown && !aiOpen, 'is-light': theme === 'light', 'is-menu-open': open }"
+        :aria-expanded="aiOpen"
+        aria-controls="po-assistant"
+        :aria-label="aiOpen ? 'Close assistant' : 'Chat or talk with Prime One'"
+        @click="toggleAi"
+      >
         <svg class="nav-po" viewBox="41 106 430 300" aria-hidden="true">
           <g transform="translate(256 256) skewX(-14) translate(-178 -150)" fill="currentColor" fill-rule="evenodd">
             <path d="M0 0H90C128 0 150 24 150 62V108C150 146 128 170 90 170H52V300H0Z M52 48V122H84C94 122 98 116 98 106V64C98 54 94 48 84 48Z" />
             <path d="M222 0H310C338 0 356 18 356 46V254C356 282 338 300 310 300H222C194 300 176 282 176 254V46C176 18 194 0 222 0Z M242 48C233 48 228 53 228 62V238C228 247 233 252 242 252H290C299 252 304 247 304 238V62C304 53 299 48 290 48Z" />
           </g>
         </svg>
-      </a>
+      </button>
 
       <div class="btn-layout is-nav">
         <a
@@ -90,6 +110,9 @@ const hamInputs = computed(() =>
     </div>
 
     <LayoutNavMenu :open="open" @close="open = false" />
+
+    <!-- Mounted on first open, then kept so the conversation (and a minimized call) survives closing. -->
+    <AssistantPanel v-if="aiMounted" :open="aiOpen" @close="aiOpen = false" @expand="aiOpen = true" />
   </header>
 </template>
 
@@ -158,8 +181,18 @@ const hamInputs = computed(() =>
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   color: #282c20;
   transition: color 0.75s cubic-bezier(0.65, 0.05, 0, 1);
+}
+
+.nav-middle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 .nav-middle.is-light {
